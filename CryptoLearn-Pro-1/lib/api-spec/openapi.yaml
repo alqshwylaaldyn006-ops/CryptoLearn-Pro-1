@@ -1,0 +1,559 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: CryptoLearn PRO API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication
+  - name: courses
+    description: Course management
+  - name: payments
+    description: Payment verification
+  - name: quiz
+    description: Quiz and assessments
+  - name: simulator
+    description: Trading simulator
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user or null if not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          description: Not authenticated
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /courses:
+    get:
+      operationId: getCourses
+      tags: [courses]
+      summary: List all courses
+      responses:
+        "200":
+          description: List of courses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Course"
+
+  /courses/{id}:
+    get:
+      operationId: getCourse
+      tags: [courses]
+      summary: Get a single course with lessons
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Course detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourseDetail"
+        "404":
+          description: Not found
+
+  /courses/{id}/access:
+    get:
+      operationId: getCourseAccess
+      tags: [courses]
+      summary: Check if user has access to a course
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Access status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessStatus"
+
+  /courses/stats:
+    get:
+      operationId: getCoursesStats
+      tags: [courses]
+      summary: Get platform stats
+      responses:
+        "200":
+          description: Platform statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlatformStats"
+
+  /payments/verify:
+    post:
+      operationId: verifyPayment
+      tags: [payments]
+      summary: Verify payment via OCR (image as base64)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyPaymentRequest"
+      responses:
+        "200":
+          description: Payment verification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentResult"
+        "400":
+          description: Verification failed
+
+  /payments/history:
+    get:
+      operationId: getPaymentHistory
+      tags: [payments]
+      summary: Get user payment history
+      responses:
+        "200":
+          description: Payment history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payment"
+
+  /quiz/{courseId}/submit:
+    post:
+      operationId: submitQuiz
+      tags: [quiz]
+      summary: Submit quiz answers
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuizSubmission"
+      responses:
+        "200":
+          description: Quiz result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizResult"
+
+  /quiz/{courseId}/result:
+    get:
+      operationId: getQuizResult
+      tags: [quiz]
+      summary: Get quiz result for a course
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Quiz result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizResult"
+
+  /progress:
+    get:
+      operationId: getUserProgress
+      tags: [courses]
+      summary: Get user learning progress
+      responses:
+        "200":
+          description: User progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProgress"
+
+  /simulator/prices:
+    get:
+      operationId: getSimulatorPrices
+      tags: [simulator]
+      summary: Get current prices for simulator pairs
+      responses:
+        "200":
+          description: Price data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PairPrice"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        googleId:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        picture:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - googleId
+        - email
+        - name
+        - picture
+        - createdAt
+
+    Course:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        duration:
+          type: string
+        videoFilename:
+          type: ["string", "null"]
+        isPaid:
+          type: boolean
+        price:
+          type: number
+        imageUrl:
+          type: string
+        order:
+          type: integer
+        lessonsCount:
+          type: integer
+        quizCount:
+          type: integer
+      required:
+        - id
+        - title
+        - description
+        - duration
+        - videoFilename
+        - isPaid
+        - price
+        - imageUrl
+        - order
+        - lessonsCount
+        - quizCount
+
+    Lesson:
+      type: object
+      properties:
+        id:
+          type: integer
+        courseId:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+        order:
+          type: integer
+      required:
+        - id
+        - courseId
+        - title
+        - content
+        - order
+
+    QuizQuestion:
+      type: object
+      properties:
+        id:
+          type: integer
+        question:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        correctIndex:
+          type: integer
+      required:
+        - id
+        - question
+        - options
+        - correctIndex
+
+    CourseDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        duration:
+          type: string
+        videoFilename:
+          type: ["string", "null"]
+        isPaid:
+          type: boolean
+        price:
+          type: number
+        imageUrl:
+          type: string
+        order:
+          type: integer
+        lessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/Lesson"
+        quiz:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizQuestion"
+      required:
+        - id
+        - title
+        - description
+        - duration
+        - videoFilename
+        - isPaid
+        - price
+        - imageUrl
+        - order
+        - lessons
+        - quiz
+
+    AccessStatus:
+      type: object
+      properties:
+        hasAccess:
+          type: boolean
+        reason:
+          type: string
+      required:
+        - hasAccess
+        - reason
+
+    PlatformStats:
+      type: object
+      properties:
+        totalCourses:
+          type: integer
+        totalVideos:
+          type: integer
+        simulatorBalance:
+          type: integer
+        totalStudents:
+          type: integer
+      required:
+        - totalCourses
+        - totalVideos
+        - simulatorBalance
+        - totalStudents
+
+    Payment:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        courseId:
+          type: integer
+        transactionId:
+          type: string
+        amount:
+          type: number
+        status:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - userId
+        - courseId
+        - transactionId
+        - amount
+        - status
+        - createdAt
+
+    PaymentResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        courseId:
+          type: ["integer", "null"]
+      required:
+        - success
+        - message
+        - courseId
+
+    QuizSubmission:
+      type: object
+      properties:
+        answers:
+          type: array
+          items:
+            type: object
+            properties:
+              questionId:
+                type: integer
+              selectedIndex:
+                type: integer
+            required:
+              - questionId
+              - selectedIndex
+      required:
+        - answers
+
+    QuizResult:
+      type: object
+      properties:
+        courseId:
+          type: integer
+        score:
+          type: integer
+        total:
+          type: integer
+        passed:
+          type: boolean
+        completedAt:
+          type: ["string", "null"]
+      required:
+        - courseId
+        - score
+        - total
+        - passed
+        - completedAt
+
+    UserProgress:
+      type: object
+      properties:
+        userId:
+          type: integer
+        completedCourses:
+          type: array
+          items:
+            type: integer
+        quizResults:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizResult"
+        accessibleCourses:
+          type: array
+          items:
+            type: integer
+      required:
+        - userId
+        - completedCourses
+        - quizResults
+        - accessibleCourses
+
+    VerifyPaymentRequest:
+      type: object
+      properties:
+        imageBase64:
+          type: string
+          description: Base64 encoded screenshot of payment receipt
+        transactionId:
+          type: string
+        courseId:
+          type: integer
+      required:
+        - imageBase64
+        - transactionId
+        - courseId
+
+    PairPrice:
+      type: object
+      properties:
+        symbol:
+          type: string
+        price:
+          type: number
+        change24h:
+          type: number
+        volume:
+          type: number
+      required:
+        - symbol
+        - price
+        - change24h
+        - volume
